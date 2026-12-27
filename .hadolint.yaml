@@ -1,0 +1,18 @@
+failure-threshold: info
+format: tty
+strict-labels: true
+label-schema:
+  org.opencontainers.image.source: url
+  org.opencontainers.image.revision: hash
+  org.opencontainers.image.version: text
+trustedRegistries:
+  - docker.io
+  - registry.access.redhat.com
+  - ghcr.io
+override:
+  error:
+    - DL3002
+    - DL3007
+    - DL3020
+    - DL3025
+    - DL4006

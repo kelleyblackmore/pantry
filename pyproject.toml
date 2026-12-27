@@ -1,0 +1,65 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "pantry-inventory"
+version = "0.1.0"
+description = "Track household pantry items and their expiry dates."
+readme = "README.md"
+requires-python = ">=3.15"
+dependencies = []
+
+[project.optional-dependencies]
+dev = [
+  "bandit==1.9.4",
+  "mypy==2.5.0",
+  "pip-audit==2.10.1",
+  "pre-commit==4.7.0",
+  "pytest==9.2.0",
+  "pytest-cov==7.1.0",
+  "ruff==0.17.8",
+]
+
+[project.scripts]
+pantry = "pantry.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pantry"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+target-version = "py315"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = [
+  "E", "W",
+  "F",
+  "I",
+  "B",
+  "S",
+  "UP",
+  "SIM",
+  "PTH",
+  "RUF",
+  "N",
+  "C4",
+  "PL",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "PLR2004"]
+
+[tool.bandit]
+exclude_dirs = ["tests", "scripts", ".venv", "venv", "build", "dist"]
+
+[tool.mypy]
+python_version = "3.15"
+strict = true
+mypy_path = "src"
+packages = ["pantry"]
