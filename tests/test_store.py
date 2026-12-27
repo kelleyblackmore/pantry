@@ -37,6 +37,22 @@ def test_corrupt_json_fails_loudly(tmp_path: Path) -> None:
         load_inventory(path)
 
 
+def test_invalid_utf8_fails_loudly(tmp_path: Path) -> None:
+    path = tmp_path / "inventory.json"
+    path.write_bytes(b"\xff")
+
+    with pytest.raises(StoreError, match="could not read inventory"):
+        load_inventory(path)
+
+
+def test_save_reports_directory_creation_failure(tmp_path: Path) -> None:
+    parent = tmp_path / "file"
+    parent.write_text("not a directory", encoding="utf-8")
+
+    with pytest.raises(StoreError, match="could not write inventory"):
+        save_inventory(parent / "inventory.json", Inventory())
+
+
 def test_invalid_shape_fails_loudly(tmp_path: Path) -> None:
     path = tmp_path / "inventory.json"
     path.write_text('{"items": "milk"}', encoding="utf-8")

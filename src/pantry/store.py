@@ -4,10 +4,18 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from pantry.inventory import Inventory, InventoryError, Item, parse_expiry
+
+if sys.platform == "win32":
+    import msvcrt
+else:
+    import fcntl
 
 STORE_FILENAME = "inventory.json"
 HOME_ENV = "PANTRY_HOME"
@@ -30,14 +38,36 @@ def load_inventory(path: Path) -> Inventory:
         return Inventory()
     try:
         raw = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as err:
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as err:
         raise StoreError(f"could not read inventory from {path}") from err
     return Inventory(_items_from_json(raw, path))
 
 
+@contextmanager
+def inventory_lock(path: Path) -> Iterator[None]:
+    """Lock the inventory across a complete read-modify-write transaction."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with (path.parent / f".{path.name}.lock").open("a+b") as handle:
+            if sys.platform == "win32":
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_LOCK, 1)
+            else:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX)
+            try:
+                yield
+            finally:
+                if sys.platform == "win32":
+                    handle.seek(0)
+                    msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+                else:
+                    fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+    except OSError as err:
+        raise StoreError(f"could not lock inventory at {path}") from err
+
+
 def save_inventory(path: Path, inventory: Inventory) -> None:
     """Write inventory to ``path`` using a replace-in-place temp file."""
-    path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "items": [
             {"name": item.name, "expires_on": item.expires_on.isoformat()}
@@ -46,6 +76,7 @@ def save_inventory(path: Path, inventory: Inventory) -> None:
     }
     encoded = json.dumps(payload, indent=2) + "\n"
     try:
+        path.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(
             mode="w",
             encoding="utf-8",

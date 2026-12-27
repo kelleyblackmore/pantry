@@ -8,7 +8,7 @@ from collections.abc import Callable, Sequence
 from datetime import date
 
 from pantry.inventory import DEFAULT_EXPIRING_DAYS, InventoryError, Item, parse_expiry
-from pantry.store import load_inventory, save_inventory, store_path
+from pantry.store import inventory_lock, load_inventory, save_inventory, store_path
 
 TodayFn = Callable[[], date]
 
@@ -59,9 +59,10 @@ def _build_parser() -> argparse.ArgumentParser:
 def _cmd_add(args: argparse.Namespace, today: TodayFn) -> int:
     del today
     path = store_path()
-    inventory = load_inventory(path)
-    item = inventory.add(args.name, parse_expiry(args.expires))
-    save_inventory(path, inventory)
+    with inventory_lock(path):
+        inventory = load_inventory(path)
+        item = inventory.add(args.name, parse_expiry(args.expires))
+        save_inventory(path, inventory)
     print(f"added {item.name} (expires {item.expires_on.isoformat()})")
     return 0
 
@@ -80,9 +81,10 @@ def _cmd_expiring(args: argparse.Namespace, today: TodayFn) -> int:
 def _cmd_remove(args: argparse.Namespace, today: TodayFn) -> int:
     del today
     path = store_path()
-    inventory = load_inventory(path)
-    item = inventory.remove(args.name)
-    save_inventory(path, inventory)
+    with inventory_lock(path):
+        inventory = load_inventory(path)
+        item = inventory.remove(args.name)
+        save_inventory(path, inventory)
     print(f"removed {item.name}")
     return 0
 

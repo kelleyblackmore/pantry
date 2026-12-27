@@ -80,6 +80,19 @@ def test_expiring_rejects_negative_days() -> None:
         inventory.expiring(TODAY, -1)
 
 
+@pytest.mark.parametrize("days", [1, 1_000_000_000])
+def test_expiring_rejects_date_overflow(days: int) -> None:
+    with pytest.raises(InventoryError, match="supported date range"):
+        Inventory().expiring(date.max, days)
+
+
+def test_expiring_accepts_date_max_boundary() -> None:
+    inventory = Inventory()
+    inventory.add("milk", date.max)
+
+    assert inventory.expiring(date.max, 0) == inventory.list_items()
+
+
 def test_parse_expiry_rejects_non_iso_dates() -> None:
     with pytest.raises(InventoryError, match="YYYY-MM-DD"):
         parse_expiry("12/30/2026")

@@ -75,5 +75,8 @@ class Inventory:
         """Return items that expire on or before ``today + within_days``."""
         if within_days < 0:
             raise InventoryError("days must be zero or greater")
-        deadline = today + timedelta(days=within_days)
+        try:
+            deadline = today + timedelta(days=within_days)
+        except OverflowError as err:
+            raise InventoryError("days exceeds the supported date range") from err
         return [item for item in self.list_items() if item.expires_on <= deadline]
