@@ -1,0 +1,10 @@
+# Keep the default rules and allow-list only known-fake values.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Fake values used in tests and docs"
+regexes = [
+  '''^AKIAIOSFODNN7EXAMPLE$''',
+  '''^sk_test_0{20,}$''',
+]
