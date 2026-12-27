@@ -1,0 +1,13 @@
+*
+!src/
+!pyproject.toml
+!README.md
+
+**/.env
+**/.env.*
+**/*.pem
+**/*.key
+**/id_rsa*
+**/.git
+**/__pycache__
+**/node_modules
